@@ -1,4 +1,4 @@
-import { reportBlocks, STATUS_LABEL } from "./model.js";
+import { reportBlocks, STATUS_LABEL } from "./model.js?v=1.0.8";
 import { analyzeLight } from "./light.js?v=1.0.7";
 import { blocksToPdf } from "./pdf.js";
 
