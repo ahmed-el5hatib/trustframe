@@ -10,6 +10,19 @@ during analysis.
 
 ![TrustFrame analysing an image](docs/screenshots/report-view.png)
 
+## Use it in your browser
+
+**[TrustFrame web edition](https://ahmed-el5hatib.github.io/trustframe/)** runs the same
+engine in a browser tab: no install, no account, nothing uploaded. The image is read in
+the tab and analysed in the tab. The page downloads the Python engine it needs (about
+12 MB) once from a public CDN and caches it; that download is the engine, never your
+image.
+
+The web page gives you the report, the PDF, two sample images, and the rebuild chain with
+its edit-chain card. The Detector Lab, Sanitize, folder batches and two-image comparison
+stay in the desktop build, which can use a machine's CPU in a way a tab should not.
+
+
 ## What it reports
 
 Each file gets one headline number, a three-state conclusion, and four layers
