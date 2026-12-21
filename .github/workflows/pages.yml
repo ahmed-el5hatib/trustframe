@@ -24,6 +24,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install the engine's dependencies for the rules export
+        run: pip install --quiet "numpy>=1.26" "Pillow>=10.0"
+
       - name: Assemble the site
         run: |
           set -euo pipefail
@@ -34,6 +41,10 @@ jobs:
           for f in analyze provenance compression signals forensics model_layer verdict decay rebuild lab common __init__; do
             test -s "_site/engine/tfcore/$f.py" || { echo "missing $f.py"; exit 1; }
           done
+          # The light path's rules are exported from the engine itself, so a threshold
+          # changed in tfcore reaches the browser without anyone copying it.
+          python3 scripts/export_light_rules.py _site/light-rules.json
+          test -s _site/light-rules.json
           du -sh _site
           find _site -maxdepth 2 -type f | sort
 
