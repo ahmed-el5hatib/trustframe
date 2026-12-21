@@ -1,0 +1,122 @@
+name: build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish a release for this run"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build the engine binary
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r engine/requirements.txt pyinstaller
+          pyinstaller engine/trustframe-engine.spec --distpath engine-dist --workpath build/pyinstaller --noconfirm
+
+      - name: Smoke-test the engine
+        shell: bash
+        run: |
+          ./engine-dist/tf-core.exe --version
+          python -c "from PIL import Image; Image.new('RGB',(640,480),(180,170,160)).save('sample.jpg',quality=90)"
+          ./engine-dist/tf-core.exe --analyze sample.jpg --out-dir artifacts > report.json
+          python -c "import json; d=json.load(open('report.json')); r=d['reports'][0]; assert r['schema']=='trustframe.report/1'; assert r['headline']['generated_pct']+r['headline']['authentic_pct']==100; assert len(r['layers'])==4; print('engine ok:', r['verdict']['label'])"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install app dependencies
+        run: npm ci
+
+      - name: Build the app
+        run: npm run build
+
+      - name: Package for Windows
+        run: npx electron-builder --win --publish never
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trustframe-windows
+          path: |
+            release/*.exe
+            release/latest.yml
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build the engine binary
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r engine/requirements.txt pyinstaller
+          pyinstaller engine/trustframe-engine.spec --distpath engine-dist --workpath build/pyinstaller --noconfirm
+          chmod +x engine-dist/tf-core
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+      - run: npx electron-builder --linux --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trustframe-linux
+          path: |
+            release/*.AppImage
+            release/*.deb
+          if-no-files-found: error
+
+  release:
+    needs: [windows, linux]
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist-artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist-artifacts/**
+          tag_name: v1.2.0
+          name: TrustFrame 1.2.0
+          generate_release_notes: true
+          body: |
+            TrustFrame reads what an image file can prove about its own origin:
+            provenance metadata, how it was compressed, and what its pixels measure.
+            It reports evidence with a confidence line, not a verdict.
+
+            Everything runs on your machine. No uploads, no account, no network
+            calls during analysis.
+
+            Windows: run the Setup exe. It is unsigned, so SmartScreen will warn
+            once; "More info" then "Run anyway".
