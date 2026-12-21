@@ -1,0 +1,20 @@
+name: unpack
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack and commit the source tree
+        run: |
+          unzip -o trustframe-source.zip -d .
+          rm -f trustframe-source.zip
+          git config user.name "Ahmed Elkhatib"
+          git config user.email "a.mahmoud@fci.luxor.edu.eg"
+          git add -A
+          git commit -m "Import the TrustFrame 1.0.0 source tree"
+          git push
+          git tag -f v1.0.0
+          git push -f origin v1.0.0
