@@ -11,8 +11,8 @@ const PRECACHE = [
   "./model.js",
   "./pdf.js",
   "./worker.js",
-  "./samples/sample-photo.jpg",
-  "./samples/sample-photo-recompressed.jpg",
+  "./sample-photo.jpg",
+  "./sample-photo-recompressed.jpg",
 ];
 
 self.addEventListener("install", (event) => {
@@ -65,7 +65,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (url.origin === self.location.origin) {
-    if (/\/samples\//.test(url.pathname)) {
+    if (/sample-photo/.test(url.pathname)) {
       event.respondWith(cacheFirst(request, PAGE_CACHE));
       return;
     }
