@@ -139,9 +139,7 @@ export function reportBlocks(report, opts = {}) {
     blocks.push({
       kind: "section",
       title: "Evidence decay",
-      status: report.decay.partial
-        ? "how much of the evidence this path can judge survived"
-        : "how much of the evidence survived",
+      status: "how much of the evidence survived",
       scoreText: `${report.decay.remaining_pct}%`,
       summary: report.decay.sentence,
       findings: (report.decay.causes || []).map((c) => ({

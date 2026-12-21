@@ -441,11 +441,12 @@ function decayOf(prov, comp, platform, rules) {
   const pct = totalPoints > 0 ? Math.round((100 * remaining) / totalPoints) : 0;
   const missing = undecided.reduce((a, u) => a + u.weight, 0);
   const unmeasured = ` ${missing} of the ${totalPoints} points could not be measured here and are not counted either way.`;
+  const lost = causes.length ? `: ${causes.map((c) => c.cause.toLowerCase()).join("; ")}` : ".";
   let sentence;
   if (pct >= 75) sentence = `Most of the evidence this file could carry is still here (${pct}%).`;
-  else if (pct >= 40) sentence = `About ${pct}% of the evidence is still here: ${causes.map((c) => c.cause.toLowerCase()).join("; ")}.`;
-  else if (pct > 0) sentence = `Only ${pct}% of the evidence is still here: ${causes.map((c) => c.cause.toLowerCase()).join("; ")}. A confident verdict is not possible from this file.`;
-  else sentence = `None of the evidence this file could carry survived: ${causes.map((c) => c.cause.toLowerCase()).join("; ")}. Any verdict would be a guess.`;
+  else if (pct >= 40) sentence = `About ${pct}% of the evidence is still here${lost}`;
+  else if (pct > 0) sentence = `Only ${pct}% of the evidence is still here${lost} A confident verdict is not possible from this file.`;
+  else sentence = `None of the evidence this file could carry survived${lost} Any verdict would be a guess.`;
   sentence += unmeasured;
 
   return {
