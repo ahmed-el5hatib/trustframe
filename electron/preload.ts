@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld("trustframe", {
   imageDataUrl: (filePath: string, maxSize?: number) =>
     ipcRenderer.invoke("image:data-url", filePath, maxSize),
   runLab: (imagePath: string) => ipcRenderer.invoke("lab:run", imagePath),
+  rebuild: (imagePath: string, transform: string) => ipcRenderer.invoke("rebuild:run", imagePath, transform),
+  saveCard: (result: any) => ipcRenderer.invoke("rebuild:card", result),
   sanitize: (imagePath: string) => ipcRenderer.invoke("lab:sanitize", imagePath),
   savePdf: (report: any, images: any) => ipcRenderer.invoke("report:save-pdf", report, images),
   showItem: (filePath: string) => ipcRenderer.invoke("shell:show-item", filePath),

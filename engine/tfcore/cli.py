@@ -15,6 +15,7 @@ import sys
 from . import ENGINE_VERSION
 from .analyze import analyze_paths
 from .lab import run_lab, sanitize
+from .rebuild import rebuild, TRANSFORMS as REBUILD_TRANSFORMS
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff",
              ".avif", ".heic", ".heif", ".mpo"}
@@ -39,6 +40,9 @@ def main(argv=None):
     parser.add_argument("--out-dir", help="where to write artifact images (default: temp)")
     parser.add_argument("--lab", help="run the transform set against one image")
     parser.add_argument("--sanitize", help="strip metadata and re-encode one image")
+    parser.add_argument("--rebuild", help="strip metadata, run a round trip, re-encode")
+    parser.add_argument("--rebuild-transform", default="roundtrip_resize",
+                        choices=sorted(REBUILD_TRANSFORMS.keys()))
     parser.add_argument("--version", action="store_true")
     parser.add_argument("--json", action="store_true", help="JSON output (default)")
     parser.add_argument("--progress", action="store_true",
@@ -59,6 +63,10 @@ def main(argv=None):
                 sys.stderr.write("PROGRESS %d %d %s\n" % (i + 1, total, label))
                 sys.stderr.flush()
         print(json.dumps(run_lab(args.lab, out_dir, progress=lab_progress)))
+        return 0
+
+    if args.rebuild:
+        print(json.dumps(rebuild(args.rebuild, out_dir, transform=args.rebuild_transform)))
         return 0
 
     if args.sanitize:

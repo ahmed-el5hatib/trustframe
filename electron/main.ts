@@ -1,8 +1,8 @@
 import { app, BrowserWindow, dialog, ipcMain, nativeImage, shell } from "electron";
 import path from "node:path";
 import fs from "node:fs";
-import { analyze, artifactDir, engineVersion, runLab, sanitizeImage } from "./engine";
-import { buildReportHtml } from "./report";
+import { analyze, artifactDir, engineVersion, runLab, runRebuild, sanitizeImage } from "./engine";
+import { buildCardHtml, buildReportHtml } from "./report";
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -28,6 +28,10 @@ function createWindow() {
     const demo = process.env.TRUSTFRAME_DEMO_PATHS;
     if (demo) {
       setTimeout(() => mainWindow?.webContents.send("demo:paths", demo.split(";").filter(Boolean)), 600);
+      if (process.env.TRUSTFRAME_DEMO_SCROLL) {
+        setTimeout(() => mainWindow?.webContents.executeJavaScript(
+          `document.querySelector('.detail')?.scrollBy(0, ${Number(process.env.TRUSTFRAME_DEMO_SCROLL)})`), 42000);
+      }
       if (process.env.TRUSTFRAME_DEMO_LAB) {
         setTimeout(() => mainWindow?.webContents.send("demo:lab"), 700);
       }
@@ -90,6 +94,31 @@ ipcMain.handle("lab:run", async (event, imagePath: string) => {
   return runLab(imagePath, (done, total, label) => {
     sender.send("analyze:progress", { done, total, file: label });
   });
+});
+
+ipcMain.handle("rebuild:run", async (_event, imagePath: string, transform: string) =>
+  runRebuild(imagePath, transform));
+
+ipcMain.handle("rebuild:card", async (_event, result: any) => {
+  const win = new BrowserWindow({ show: false, width: 900, height: 620, webPreferences: { offscreen: true } });
+  try {
+    const tmp = path.join(app.getPath("temp"), `trustframe-card-${Date.now()}.html`);
+    fs.writeFileSync(tmp, buildCardHtml(result), "utf8");
+    await win.loadFile(tmp);
+    await new Promise((r) => setTimeout(r, 300));
+    const image = await win.webContents.capturePage();
+    const target = await dialog.showSaveDialog({
+      title: "Save the edit-chain card",
+      defaultPath: path.join(app.getPath("documents"), "trustframe-edit-chain.png"),
+      filters: [{ name: "PNG image", extensions: ["png"] }],
+    });
+    if (target.canceled || !target.filePath) return null;
+    fs.writeFileSync(target.filePath, image.toPNG());
+    fs.unlinkSync(tmp);
+    return target.filePath;
+  } finally {
+    win.destroy();
+  }
 });
 
 ipcMain.handle("lab:sanitize", async (_event, imagePath: string) => sanitizeImage(imagePath));

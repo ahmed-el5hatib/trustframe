@@ -6,6 +6,8 @@ type LabApi = {
   savePdf: (report: any, images: any) => Promise<string | null>;
   imageDataUrl: (path: string, max?: number) => Promise<string | null>;
   showItem: (path: string) => Promise<void>;
+  rebuild: (path: string, transform: string) => Promise<any>;
+  saveCard: (result: any) => Promise<string | null>;
 };
 
 function pct(value: number | undefined): string {
@@ -30,6 +32,9 @@ export default function Lab({
   const [error, setError] = useState<string | null>(null);
   const [sanitized, setSanitized] = useState<any>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const [rebuild, setRebuild] = useState<any>(null);
+  const [rebuildTransform, setRebuildTransform] = useState("roundtrip_resize");
+  const [cardSaved, setCardSaved] = useState<string | null>(null);
 
   const started = useRef(false);
   useEffect(() => {
@@ -47,7 +52,15 @@ export default function Lab({
     setSanitized(null);
     setSaved(null);
     try {
-      setLab(await api.runLab(imagePath));
+      const result = await api.runLab(imagePath);
+      setLab(result);
+      if (autoRun) {
+        try {
+          setRebuild(await api.rebuild(imagePath, rebuildTransform));
+        } catch {
+          /* the lab result still stands on its own */
+        }
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -66,6 +79,26 @@ export default function Lab({
     } finally {
       setBusy(false);
     }
+  };
+
+  const runRebuild = async () => {
+    if (!imagePath) return;
+    setBusy(true);
+    setError(null);
+    setCardSaved(null);
+    try {
+      setRebuild(await api.rebuild(imagePath, rebuildTransform));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveCard = async () => {
+    if (!rebuild) return;
+    const path = await api.saveCard(rebuild);
+    if (path) setCardSaved(path);
   };
 
   const exportSanitize = async () => {
@@ -160,6 +193,19 @@ export default function Lab({
                     ))}
                   </ul>
                 )}
+                {entry.visual && (
+                  <div className="lab-visual">
+                    {entry.visual.ssim === null ? (
+                      <span className="muted">{entry.visual.compared}</span>
+                    ) : (
+                      <>
+                        <span><strong>SSIM {entry.visual.ssim}</strong></span>
+                        <span className="muted">PSNR {entry.visual.psnr} dB</span>
+                        <span className="muted">visual cost against the original</span>
+                      </>
+                    )}
+                  </div>
+                )}
                 {entry.output && (
                   <div className="lab-output">
                     <span className="muted">
@@ -176,6 +222,79 @@ export default function Lab({
           })}
         </div>
       )}
+
+      <section className="rebuild">
+        <div className="rebuild-head">
+          <div>
+            <h2>Rebuild</h2>
+            <p className="lead">
+              Strip metadata, run one round trip, re-encode. The inverse restores the
+              appearance, not the data: the detail the fingerprint lives in is gone, and
+              every step is written into an edit chain you can read and repeat.
+            </p>
+          </div>
+          <div className="rebuild-actions">
+            <select
+              value={rebuildTransform}
+              onChange={(e) => setRebuildTransform(e.target.value)}
+              className="select"
+            >
+              <option value="roundtrip_resize">Downscale to 50% and back</option>
+              <option value="roundtrip_jpeg">JPEG encode and decode</option>
+            </select>
+            <button className="primary" disabled={busy} onClick={runRebuild}>
+              Rebuild a copy
+            </button>
+          </div>
+        </div>
+
+        {cardSaved && (
+          <div className="banner ok">
+            Edit-chain card saved to <span className="mono">{cardSaved}</span>
+          </div>
+        )}
+
+        {rebuild && (
+          <article className="lab-row rebuild-card">
+            <div className="lab-row-head">
+              <div>
+                <h3>{rebuild.transform_label}</h3>
+                <div className="muted">Edit chain, recorded by the engine.</div>
+              </div>
+              <div className="lab-pair">
+                <span className="before">{pct(rebuild.before?.generated_pct)}</span>
+                <span className="arrow">→</span>
+                <span className="after down">{pct(rebuild.after?.generated_pct)}</span>
+              </div>
+            </div>
+            <div className="lab-visual">
+              <span><strong>SSIM {rebuild.visual?.ssim}</strong></span>
+              <span className="muted">PSNR {rebuild.visual?.psnr} dB</span>
+              <span className="muted">
+                {rebuild.visual?.width} × {rebuild.visual?.height}
+              </span>
+            </div>
+            <ol className="chain">
+              {rebuild.chain?.map((step: any) => (
+                <li key={step.index}>
+                  <span className="chain-action">{step.action}</span>
+                  <span className="chain-params mono">{JSON.stringify(step.params)}</span>
+                  <span className="chain-at">{step.at}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="lab-note-line">{rebuild.note}</p>
+            <div className="lab-output">
+              <button className="link" onClick={() => void api.showItem(rebuild.output)}>
+                Show the rebuilt file
+              </button>
+              <button className="link" onClick={saveCard}>
+                Save the edit-chain card (PNG)
+              </button>
+            </div>
+          </article>
+        )}
+      </section>
 
       {sanitized && (
         <article className="lab-row sanitize">

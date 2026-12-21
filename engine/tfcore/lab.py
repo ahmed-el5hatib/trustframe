@@ -10,10 +10,12 @@ from __future__ import annotations
 
 import os
 
+import numpy as np
+
 from PIL import Image, ImageEnhance, ImageFilter
 
 from .analyze import analyze_file
-from .common import open_image, r3
+from .common import luma, open_image, psnr, r3, ssim
 
 
 def _out(out_dir, stem, suffix, ext):
@@ -58,6 +60,32 @@ def _tone(im, out_dir, stem):
     return path
 
 
+def _roundtrip_resize(im, out_dir, stem):
+    """Downscale to 50% and back up with Lanczos.
+
+    The high-frequency detail the fingerprint lives in is lost on the way down;
+    the way back restores the appearance, not the data.
+    """
+    path = _out(out_dir, stem, "roundtrip-resize", "png")
+    work = im.convert("RGB")
+    w, h = work.size
+    small = work.resize((max(8, w // 2), max(8, h // 2)), Image.LANCZOS)
+    back = small.resize((w, h), Image.LANCZOS)
+    back.save(path, "PNG")
+    return path
+
+
+def _roundtrip_jpeg(im, out_dir, stem):
+    """Encode to JPEG at quality 75 and decode straight back."""
+    path = _out(out_dir, stem, "roundtrip-jpeg", "png")
+    import io
+    buf = io.BytesIO()
+    im.convert("RGB").save(buf, "JPEG", quality=75, subsampling=2)
+    buf.seek(0)
+    Image.open(buf).convert("RGB").save(path, "PNG")
+    return path
+
+
 def _png_reencode(im, out_dir, stem):
     path = _out(out_dir, stem, "reencode", "png")
     im.convert("RGB").save(path, "PNG")
@@ -65,6 +93,12 @@ def _png_reencode(im, out_dir, stem):
 
 
 TRANSFORMS = [
+    {"id": "roundtrip_resize", "label": "Round trip: downscale to 50% and back",
+     "detail": "Lanczos down, Lanczos up. The image keeps its size and look; the fine detail does not survive.",
+     "run": _roundtrip_resize},
+    {"id": "roundtrip_jpeg", "label": "Round trip: JPEG encode and decode",
+     "detail": "One JPEG generation at quality 75, decoded back to an image.",
+     "run": _roundtrip_jpeg},
     {"id": "jpeg_q90", "label": "JPEG re-encode, quality 90",
      "detail": "The save a chat app or a screenshot tool makes at high quality.",
      "run": _jpeg(90)},
@@ -100,6 +134,23 @@ def _summary(report):
         "verdict": (report.get("verdict") or {}).get("label"),
         "verdict_code": (report.get("verdict") or {}).get("code"),
     }
+
+
+def _visual_cost(source_im, out_path):
+    """SSIM and PSNR of the output against the source, at the output's size."""
+    out = open_image(out_path).convert("RGB")
+    ref = source_im.convert("RGB")
+    compared = "same size"
+    if out.size != ref.size:
+        return {"ssim": None, "psnr": None,
+                "compared": "the output is a different size (%dx%d vs %dx%d), so a "
+                            "direct comparison would measure the resize, not the transform"
+                            % (out.size[0], out.size[1], ref.size[0], ref.size[1]),
+                "width": out.size[0], "height": out.size[1]}
+    a = luma(np.asarray(ref, dtype=np.float32))
+    b = luma(np.asarray(out, dtype=np.float32))
+    return {"ssim": r3(ssim(a, b)), "psnr": r3(psnr(a, b)), "compared": compared,
+            "width": out.size[0], "height": out.size[1]}
 
 
 def _lost_findings(before, after):
@@ -144,7 +195,8 @@ def run_lab(path, out_dir, progress=None):
         entry = {"id": transform["id"], "label": transform["label"],
                  "detail": transform["detail"]}
         try:
-            out_path = transform["run"](open_image(path), out_dir, stem)
+            source_im = open_image(path)
+            out_path = transform["run"](source_im, out_dir, stem)
             report = analyze_file(out_path, artifact_dir=out_dir)
             lost = _lost_findings(base, report)
             entry.update({
@@ -155,6 +207,7 @@ def run_lab(path, out_dir, progress=None):
                 "before": _summary(base),
                 "after": _summary(report),
                 "lost_findings": lost,
+                "visual": _visual_cost(source_im, out_path),
                 "note": _note(base, report, lost),
                 "report": report,
             })

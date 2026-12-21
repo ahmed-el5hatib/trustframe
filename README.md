@@ -86,6 +86,24 @@ It is a measurement tool, not a laundering button:
 - When a file carried no scored evidence, the row says there was nothing
   measurable to change instead of showing a fabricated delta.
 
+**Round trips** are their own rows, and they are the interesting ones: a
+downscale to 50% and back with Lanczos, and a JPEG encode/decode. The detail the
+fingerprint lives in is lost on the way down; the way back restores the
+appearance, not the data. Every row also reports **SSIM and PSNR against the
+original**, so the visual cost is a number rather than a claim.
+
+![Round trips in the Lab](docs/screenshots/roundtrip-lab.png)
+
+**Rebuild** runs the chain: strip metadata, one round trip, re-encode. Every step
+is recorded with its parameters, a UTC timestamp and the engine version, and the
+card can be exported as a PNG next to the image. The chain is repeatable:
+`tf-core --rebuild <file> --rebuild-transform roundtrip_resize`.
+
+![Rebuild edit chain](docs/screenshots/rebuild-chain.png)
+
+The inverse restores the appearance, not the data. The original fingerprint does
+not come back, and the app never claims an image is undetectable.
+
 **Sanitize** sits next to it: one action that strips EXIF, GPS, C2PA and XMP,
 re-encodes the image losslessly, and records in the report what was removed. It
 changes what the file declares about itself. It does not remove a watermark

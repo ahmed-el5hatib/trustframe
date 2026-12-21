@@ -123,3 +123,7 @@ export function runLab(imagePath: string, onProgress?: (done: number, total: num
 export function sanitizeImage(imagePath: string) {
   return runJson(["--sanitize", imagePath]);
 }
+
+export function runRebuild(imagePath: string, transform: string) {
+  return runJson(["--rebuild", imagePath, "--rebuild-transform", transform]);
+}

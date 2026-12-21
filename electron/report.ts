@@ -217,3 +217,52 @@ ${layers.join("")}
 </footer>
 </body></html>`;
 }
+
+/** A small card describing a rebuild chain: steps, timestamps, before/after. */
+export function buildCardHtml(result: any): string {
+  const rows = (result.chain ?? []).map((step: any) => `
+    <tr>
+      <td class="idx">${step.index}</td>
+      <td class="action">${esc(step.action)}</td>
+      <td class="params">${esc(JSON.stringify(step.params))}</td>
+      <td class="at">${esc(step.at)}</td>
+    </tr>`).join("");
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+    @page { size: 900px 620px; margin: 0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16161a; background: #ffffff; padding: 26px 30px; }
+    .top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #16161a; padding-bottom: 8px; }
+    .brand { font-size: 17px; font-weight: 700; }
+    .brand span { color: #1f3a5f; }
+    .sub { color: #6b6b75; font-size: 11px; }
+    h1 { font-size: 15px; margin: 14px 0 4px; }
+    .scores { display: flex; gap: 26px; margin: 10px 0 12px; }
+    .score { font-size: 26px; font-weight: 700; }
+    .score small { display: block; font-size: 10px; color: #6b6b75; font-weight: 400; text-transform: uppercase; letter-spacing: .6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    th { text-align: left; color: #6b6b75; font-weight: 500; border-bottom: 1px solid #d8d8de; padding: 4px 6px 4px 0; }
+    td { border-bottom: 1px solid #ececf1; padding: 4px 6px 4px 0; vertical-align: top; }
+    td.idx { width: 22px; color: #6b6b75; }
+    td.action { width: 150px; font-weight: 600; }
+    td.params { font-family: Consolas, monospace; font-size: 10.5px; color: #3a3a42; }
+    td.at { width: 150px; color: #6b6b75; font-size: 10.5px; }
+    .note { margin-top: 12px; font-size: 11px; color: #3a3a42; line-height: 1.5; border-left: 3px solid #a31621; padding-left: 9px; }
+    .foot { margin-top: 10px; color: #8a8a94; font-size: 9.5px; }
+  </style></head><body>
+    <div class="top">
+      <div><div class="brand">Trust<span>Frame</span></div><div class="sub">Rebuild edit chain</div></div>
+      <div class="sub">${esc(result.transform_label)} &middot; ${esc((result.chain ?? [])[0]?.at ?? "")}</div>
+    </div>
+    <h1>${esc(result.report?.file?.name ?? "")}</h1>
+    <div class="scores">
+      <div class="score">${result.before?.generated_pct ?? "–"}%<small>before</small></div>
+      <div class="score">${result.after?.generated_pct ?? "–"}%<small>after</small></div>
+      <div class="score">${result.visual?.ssim ?? "–"}<small>SSIM</small></div>
+      <div class="score">${result.visual?.psnr ?? "–"}<small>PSNR (dB)</small></div>
+    </div>
+    <table><thead><tr><th>#</th><th>Step</th><th>Parameters</th><th>UTC time</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+    <div class="note">${esc(result.note)}</div>
+    <div class="foot">Engine ${esc(result.chain?.[0]?.engine ?? "")} &middot; reproduce: ${esc(result.report?.rebuild?.reproduce ?? "")}</div>
+  </body></html>`;
+}

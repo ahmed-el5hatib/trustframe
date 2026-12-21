@@ -111,3 +111,41 @@ def clamp(v, lo=0.0, hi=1.0):
 
 def r3(v):
     return None if v is None else round(float(v), 3)
+
+
+def _box(a, r):
+    k = 2 * r + 1
+    pad = np.pad(a, r, mode="reflect")
+    c = pad.cumsum(0).cumsum(1)
+    c = np.pad(c, ((1, 0), (1, 0)))
+    h, w = a.shape
+    s = c[k:k + h, k:k + w] - c[0:h, k:k + w] - c[k:k + h, 0:w] + c[0:h, 0:w]
+    return s / float(k * k)
+
+
+def psnr(reference, test):
+    """Peak signal-to-noise ratio in dB, 8-bit scale."""
+    a = np.asarray(reference, dtype=np.float32)
+    b = np.asarray(test, dtype=np.float32)
+    mse = float(np.mean((a - b) ** 2))
+    if mse <= 1e-12:
+        return 99.0
+    return float(10.0 * np.log10((255.0 ** 2) / mse))
+
+
+def ssim(reference, test, window=7):
+    """Mean structural similarity over uniform windows, 0..1."""
+    a = np.asarray(reference, dtype=np.float32)
+    b = np.asarray(test, dtype=np.float32)
+    if a.shape != b.shape:
+        return None
+    c1 = (0.01 * 255.0) ** 2
+    c2 = (0.03 * 255.0) ** 2
+    mu_a = _box(a, window)
+    mu_b = _box(b, window)
+    aa = _box(a * a, window) - mu_a * mu_a
+    bb = _box(b * b, window) - mu_b * mu_b
+    ab = _box(a * b, window) - mu_a * mu_b
+    num = (2 * mu_a * mu_b + c1) * (2 * ab + c2)
+    den = (mu_a * mu_a + mu_b * mu_b + c1) * (aa + bb + c2)
+    return float(np.mean(num / den))
