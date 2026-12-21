@@ -181,3 +181,7 @@ Those limits are printed in every report, in the app and in the PDF.
 
 MIT. The name, the icon and the code are the author's; the report format is
 plain JSON (`schema: trustframe.report/1`) and free to reuse.
+
+---
+
+Release builds are produced by GitHub Actions from a tag; v1.2.0 adds the round trips and Rebuild.
