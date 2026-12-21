@@ -140,10 +140,11 @@ quietly report the same confidence it would give an untouched file.
 
 ## Install
 
-Windows: download `TrustFrame-Setup-1.0.0.exe` from
-[Releases](../../releases) and run it. The build is unsigned, so SmartScreen
-warns once: **More info**, then **Run anyway**. There is also a portable exe
-that needs no installation.
+Windows: download the latest `TrustFrame-Setup-*.exe` from
+[Releases](../../releases). The build is unsigned, so Windows will warn that the
+publisher is unknown when you run it. Code signing is on the release checklist;
+until then, decide for yourself whether you trust the file. There is also a
+portable exe that needs no installation.
 
 Linux: `.AppImage` and `.deb` are built from the same source.
 
