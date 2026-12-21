@@ -12,6 +12,7 @@ export const STATUS_LABEL = {
   informational: "Not scored",
   unavailable: "Not available",
   needs_reference: "Needs a reference",
+  failed: "Layer failed",
 };
 
 const pct = (n) => `${Math.round(n)}%`;

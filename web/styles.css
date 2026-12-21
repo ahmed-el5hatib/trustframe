@@ -285,3 +285,28 @@ footer div + div { margin-top: 4px; }
   .r-scores { flex-wrap: wrap; }
   .topbar-right { display: none; }
 }
+
+/* fatal: the engine could not start */
+.fatal {
+  margin: 26px 0 0;
+  background: var(--panel);
+  border: 1px solid #e2c7c5;
+  border-left: 3px solid var(--red);
+  border-radius: 10px;
+  padding: 18px 20px;
+}
+.fatal h2 { font-size: 19px; margin: 0 0 8px; }
+.fatal p { margin: 0 0 8px; color: var(--ink-2); }
+.fatal .action-row { margin: 14px 0 8px; }
+.fatal details { margin-top: 6px; }
+.fatal summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.fatal pre {
+  margin: 8px 0 0;
+  padding: 10px;
+  background: #f6f6f8;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ink-2);
+}

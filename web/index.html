@@ -63,6 +63,21 @@
     <div id="boot-text" class="boot-text">Downloading the analysis runtime</div>
   </section>
 
+  <section id="fatal" class="fatal" hidden aria-live="assertive">
+    <h2 id="fatal-title"></h2>
+    <p id="fatal-body"></p>
+    <p id="fatal-hint" class="muted"></p>
+    <div class="action-row">
+      <button type="button" id="fatal-reload" class="primary">Reload the page</button>
+      <button type="button" id="fatal-force" class="secondary" hidden>Try anyway</button>
+      <a class="plain" href="https://github.com/ahmed-el5hatib/trustframe/releases/latest">Get the desktop app</a>
+    </div>
+    <details>
+      <summary>Technical details</summary>
+      <pre id="fatal-detail"></pre>
+    </details>
+  </section>
+
   <p id="status" class="status" hidden aria-live="polite">
     <span class="spinner" aria-hidden="true"></span><span id="status-text"></span>
   </p>
@@ -154,6 +169,6 @@
 </footer>
 
 <input id="file" type="file" accept="image/*" hidden>
-<script type="module" src="app.js?v=1.0.1"></script>
+<script type="module" src="app.js?v=1.0.2"></script>
 </body>
 </html>

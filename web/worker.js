@@ -16,7 +16,6 @@ const ENGINE_FILES = [
 
 let pyodide = null;
 let loaded = 0;
-let expected = 0;
 let lastPost = 0;
 
 function post(message, transfer) {
@@ -25,15 +24,16 @@ function post(message, transfer) {
 
 function progress() {
   const now = Date.now();
-  if (now - lastPost < 120 && loaded < expected) return;
+  if (now - lastPost < 120) return;
   lastPost = now;
-  post({ type: "download", loaded, expected });
+  post({ type: "download", loaded, files: completedFiles.size, total: expectedFiles.length });
 }
 
 /** Count bytes as they arrive, so the page can show a real progress bar. */
 function countDownloads() {
   const original = self.fetch.bind(self);
   self.fetch = async (input, init) => {
+    const url = typeof input === "string" ? input : (input && input.url) || "";
     const response = await original(input, init);
     if (!response.ok || !response.body || (response.headers.get("content-type") || "").includes("text/html")) {
       return response;
@@ -44,6 +44,8 @@ function countDownloads() {
         const { done, value } = await reader.read();
         if (done) {
           controller.close();
+          if (expectedFiles.includes(url)) completedFiles.add(url);
+          progress();
           return;
         }
         loaded += value.byteLength;
@@ -62,37 +64,45 @@ function countDownloads() {
   };
 }
 
-async function expectBytes() {
-  // The lock file has no sizes, so ask for the content-length of each file we will
-  // need. A HEAD is cheap and lets the page show "3.4 of 12.1 MB" instead of a spinner.
-  const urls = [CDN + "pyodide.asm.wasm", CDN + "python_stdlib.zip", CDN + "pyodide.asm.js"];
+let expectedFiles = [];
+const completedFiles = new Set();
+
+async function listRuntimeFiles() {
+  // The lock file names the wheels; the core files have fixed names. Counting files
+  // that finish is exact, unlike a byte total taken from content-length headers,
+  // which report the compressed size while the browser hands us the decompressed one.
+  expectedFiles = [CDN + "pyodide.js", CDN + "pyodide.asm.js", CDN + "pyodide.asm.wasm",
+                   CDN + "python_stdlib.zip"];
   try {
     const lock = await (await self.fetch(CDN + "pyodide-lock.json")).json();
     for (const name of ["numpy", "pillow"]) {
       const entry = lock.packages && lock.packages[name];
-      if (entry && entry.file_name) urls.push(CDN + entry.file_name);
+      if (entry && entry.file_name) expectedFiles.push(CDN + entry.file_name);
     }
   } catch (error) {
-    /* sizes are a nicety, not a requirement */
+    /* without the lock we still have the core files to count */
   }
-  let total = 0;
-  await Promise.all(urls.map(async (url) => {
-    try {
-      const response = await self.fetch(url, { method: "HEAD" });
-      const length = Number(response.headers.get("content-length") || 0);
-      if (length > 0) total += length;
-    } catch (error) {
-      /* ignore */
-    }
-  }));
-  expected = total;
-  post({ type: "download", loaded, expected });
+  post({ type: "download", loaded, files: 0, total: expectedFiles.length });
+}
+
+function classify(error) {
+  const detail = String((error && (error.stack || error.message)) || error);
+  const low = detail.toLowerCase();
+  let reason = "unknown";
+  if (/out of memory|allocation failed|cannot allocate|memory access out of bounds|oom|aborted\(|table index is out of bounds|maximum call stack/.test(low)) {
+    reason = "memory";
+  } else if (/failed to fetch|networkerror|load failed|err_|http 4|http 5|404|offline/.test(low)) {
+    reason = "network";
+  } else if (/webassembly|instantiate|compile error|magic word/.test(low)) {
+    reason = "wasm";
+  }
+  return { reason, detail: detail.slice(0, 900) };
 }
 
 async function init() {
-  post({ type: "stage", text: "Downloading the Python runtime" });
+  post({ type: "stage", text: "Downloading the analysis engine" });
   countDownloads();
-  await expectBytes();
+  await listRuntimeFiles();
 
   importScripts(CDN + "pyodide.js");
   pyodide = await loadPyodide({ indexURL: CDN });
@@ -117,7 +127,13 @@ async function init() {
   pyodide.runPython("import sys\nsys.path.insert(0, '/lib')");
 
   const version = pyodide.runPython("import tfcore\ntfcore.ENGINE_VERSION");
-  post({ type: "ready", version });
+  let heapMB = null;
+  try {
+    heapMB = Math.round(pyodide._module.HEAP8.length / 1048576);
+  } catch (error) {
+    /* a number for the report, not a requirement */
+  }
+  post({ type: "ready", version, heapMB });
 }
 
 function extension(name, mime) {
@@ -199,7 +215,7 @@ json.dumps(_result)
 
 self.addEventListener("message", (event) => {
   const message = event.data || {};
-  if (message.cmd === "init") init().catch((error) => post({ type: "error", message: String(error && error.message || error) }));
+  if (message.cmd === "init") init().catch((error) => post({ type: "fatal", ...classify(error) }));
   else if (message.cmd === "analyze") analyze(message);
   else if (message.cmd === "rebuild") rebuild(message);
 });

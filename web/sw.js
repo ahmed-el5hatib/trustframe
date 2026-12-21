@@ -1,5 +1,5 @@
 /* Caches the Python runtime and this page's files so a second visit starts instantly. */
-const VERSION = "tf-web-1.0.1";
+const VERSION = "tf-web-1.0.2";
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 const PAGE_CACHE = `${VERSION}-page`;
 
@@ -7,7 +7,7 @@ const PRECACHE = [
   "./",
   "./index.html",
   "./styles.css",
-  "./app.js?v=1.0.1",
+  "./app.js?v=1.0.2",
   "./model.js",
   "./pdf.js",
   "./worker.js",

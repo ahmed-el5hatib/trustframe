@@ -54,6 +54,15 @@ function registerServiceWorker() {
 }
 
 function startWorker() {
+  const memory = navigator.deviceMemory;
+  const forced = new URLSearchParams(location.search).has("force");
+  if (!forced && typeof memory === "number" && memory > 0 && memory <= 2) {
+    // Chrome reports the device's memory class, coarsely. At 2 GB and below the engine
+    // has not survived a start in our tests, so say so instead of downloading 12 MB
+    // and dying halfway.
+    showFatal("lowmemory", `navigator.deviceMemory = ${memory} GB`);
+    return;
+  }
   worker = new Worker("worker.js");
   worker.onmessage = onWorkerMessage;
   worker.onerror = (event) => showError(`The engine worker stopped: ${event.message || "unknown error"}`);
@@ -64,27 +73,33 @@ function onWorkerMessage(event) {
   const message = event.data || {};
   switch (message.type) {
     case "download": {
-      const { loaded, expected } = message;
-      const mb = (loaded / 1048576).toFixed(1);
-      if (expected > 0) {
-        const total = (expected / 1048576).toFixed(1);
-        const pct = Math.min(99, Math.round((loaded / expected) * 100));
-        ui.bootBar.style.width = `${pct}%`;
-        ui.bootText.textContent = `Downloading the analysis runtime \u2014 ${mb} of ${total} MB`;
-      } else {
-        ui.bootBar.style.width = "60%";
-        ui.bootText.textContent = `Downloading the analysis runtime \u2014 ${mb} MB`;
-      }
+      // Progress counts files that finished, not bytes against an estimated total:
+      // content-length headers report the compressed size while the browser hands us
+      // the decompressed bytes, so a byte total can be passed and look broken.
+      const files = message.files || 0;
+      const total = message.total || 0;
+      const mb = (message.loaded / 1048576).toFixed(1);
+      const share = total > 0 ? files / total : 0;
+      ui.bootBar.style.width = `${Math.round(5 + 55 * share)}%`;
+      ui.bootText.textContent = total > 0
+        ? `Downloading the analysis engine: ${files} of ${total} files, ${mb} MB received`
+        : `Downloading the analysis engine: ${mb} MB received`;
       break;
     }
-    case "stage":
+    case "stage": {
       ui.bootText.textContent = message.text;
-      if (!/Downloading/.test(message.text)) ui.bootBar.style.width = "100%";
+      const stageProgress = { "Starting Python": 65, "Loading numpy and Pillow": 80, "Reading the TrustFrame engine": 92 };
+      if (stageProgress[message.text]) ui.bootBar.style.width = `${stageProgress[message.text]}%`;
+      break;
+    }
+    case "fatal":
+      showFatal(message.reason, message.detail);
       break;
     case "ready":
       state.ready = true;
       state.version = message.version;
       ui.engine.textContent = `engine ${message.version}`;
+      ui.bootBar.style.width = "100%";
       ui.boot.hidden = true;
       setStatus(`Engine ${message.version} ready. Drop an image, or try a sample.`);
       document.body.classList.add("ready");
@@ -137,6 +152,61 @@ function showError(text) {
 function clearError() {
   ui.error.hidden = true;
   ui.error.textContent = "";
+}
+
+const FATAL_TEXT = {
+  memory: {
+    title: "This browser could not start the analysis engine",
+    body: "It ran out of memory while starting. The engine is a full Python runtime with " +
+      "numpy and Pillow inside it, and a phone gives a browser tab far less memory than a " +
+      "desktop does. Nothing was uploaded and nothing was lost.",
+    hint: "Try again on a desktop browser, or use the desktop app, which does the same work " +
+      "with the memory it needs.",
+  },
+  wasm: {
+    title: "This browser could not start the analysis engine",
+    body: "WebAssembly did not run here, so the engine could not load. Some browsers and " +
+      "locked-down modes block it.",
+    hint: "Try a current desktop Chrome, Edge, Firefox or Safari, or use the desktop app.",
+  },
+  network: {
+    title: "The analysis engine could not be downloaded",
+    body: "The page could not fetch the engine files. Nothing about your image was sent anywhere.",
+    hint: "Check the connection and reload the page.",
+  },
+  lowmemory: {
+    title: "This device looks too small to run the analysis engine",
+    body: "The browser reports 2 GB of memory or less. The engine is a full Python runtime " +
+      "with numpy and Pillow inside it, and it has not started successfully on a device " +
+      "that small. Nothing was uploaded.",
+    hint: "The desktop app does the same work and is the reliable path on a phone-sized " +
+      "device. If you want to try anyway, it may still fail.",
+  },
+  unknown: {
+    title: "The analysis engine stopped while starting",
+    body: "It failed before it could read anything, so no report was produced and no image left this tab.",
+    hint: "Reload the page. If it happens again, the technical detail below says where it stopped.",
+  },
+};
+
+function showFatal(reason, detail) {
+  const text = FATAL_TEXT[reason] || FATAL_TEXT.unknown;
+  state.busy = false;
+  ui.boot.hidden = true;
+  ui.status.hidden = true;
+  const panel = el("fatal");
+  if (!panel) {
+    showError(`${text.title}. ${text.body}`);
+    return;
+  }
+  el("fatal-title").textContent = text.title;
+  el("fatal-body").textContent = text.body;
+  el("fatal-hint").textContent = text.hint;
+  el("fatal-detail").textContent = detail || "(no detail reported)";
+  const force = el("fatal-force");
+  if (force) force.hidden = reason !== "lowmemory";
+  panel.hidden = false;
+  panel.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 /* ------------------------------------------------------------------ input */
@@ -584,6 +654,10 @@ function wireActions() {
   el("download-pdf").addEventListener("click", downloadPdf);
   el("run-rebuild").addEventListener("click", () => runRebuild(el("rebuild-transform").value));
   el("download-card").addEventListener("click", downloadCard);
+  const reload = el("fatal-reload");
+  if (reload) reload.addEventListener("click", () => location.reload());
+  const force = el("fatal-force");
+  if (force) force.addEventListener("click", () => { location.href = `${location.pathname}?force=1`; });
   el("download-rebuilt").addEventListener("click", downloadRebuilt);
   el("another").addEventListener("click", () => {
     state.report = null;
