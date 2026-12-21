@@ -1,5 +1,5 @@
 import { reportBlocks, STATUS_LABEL } from "./model.js?v=1.0.8";
-import { analyzeLight } from "./light.js?v=1.0.7";
+import { analyzeLight } from "./light.js?v=1.0.9";
 import { blocksToPdf } from "./pdf.js";
 
 const LAYER_NAMES = {
