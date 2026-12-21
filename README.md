@@ -91,6 +91,23 @@ the app under a licence that allows redistribution **and** its error rate has
 been measured on images this project did not train on. Until then the layer says
 so instead of inventing a score.
 
+## Evidence decay (v1.4)
+
+The headline percentage answers "does this look generated". Evidence decay answers
+the question underneath it: **is there anything left to judge**. Every report now
+says how much of the evidence the file could carry actually survived, and what
+took it:
+
+- metadata removed or never written (40 points)
+- recompressed after it was made (20)
+- resized after it was made (15)
+- pixel structure altered (25)
+
+A first-generation file with its metadata intact reads 75%. A file that went
+through WhatsApp reads 20%, and the report says a confident verdict is not
+possible from it. The weights are a stated judgement, not a measurement, and the
+report says that too.
+
 ## Detector Lab (v1.1)
 
 A second tab. It takes the image you analysed and runs it through a fixed set of

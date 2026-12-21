@@ -190,6 +190,21 @@ ${images.original || images.ela ? `<div class="images">
   ${images.ela ? `<figure><img src="${images.ela}" alt="error level analysis"><figcaption>Error level analysis, amplified</figcaption></figure>` : ""}
 </div>` : ""}
 
+${report.decay ? `<section class="layer">
+  <div class="layer-head">
+    <div>
+      <h3>Evidence decay</h3>
+      <div class="layer-status">how much of the evidence survived</div>
+    </div>
+    <div class="score">${report.decay.remaining_pct}%</div>
+  </div>
+  <p class="layer-summary">${esc(report.decay.sentence)}</p>
+  <ul class="findings">
+    ${(report.decay.causes || []).map((c: any) => `<li class="finding moderate"><div class="finding-title">${esc(c.cause)} <span class="pts">-${c.weight}</span></div><div class="finding-detail">${esc(c.detail)}</div></li>`).join("")}
+  </ul>
+  <p class="disclaimer">${esc(report.decay.note)}</p>
+</section>` : ""}
+
 ${report.sanitize ? `<section class="layer">
   <div class="layer-head">
     <div>

@@ -252,3 +252,20 @@ button.link { background: none; border: none; color: var(--navy); text-decoratio
 .chain-action { font-weight: 600; min-width: 130px; }
 .chain-params { color: var(--ink-2); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chain-at { color: var(--muted); font-size: 11px; }
+
+/* evidence decay */
+.decay { margin: 12px 0 4px; border-top: 1px solid var(--line); padding-top: 12px; }
+.decay-top { display: flex; align-items: baseline; gap: 10px; }
+.decay-num { font-size: 22px; font-weight: 700; }
+.decay.good .decay-num { color: var(--green); }
+.decay.mid .decay-num { color: var(--amber); }
+.decay.bad .decay-num { color: var(--red); }
+.decay-label { font-size: 12.5px; color: var(--muted); }
+.decay-bar { height: 6px; border-radius: 3px; background: #ececf1; margin: 6px 0 8px; overflow: hidden; }
+.decay-fill { height: 100%; background: var(--navy); }
+.decay.good .decay-fill { background: var(--green); }
+.decay.mid .decay-fill { background: var(--amber); }
+.decay.bad .decay-fill { background: var(--red); }
+.decay-sentence { font-size: 13px; line-height: 1.5; margin: 0 0 8px; color: var(--ink-2); }
+.decay-causes { list-style: none; padding: 0; margin: 0; font-size: 12px; }
+.decay-causes li { padding: 5px 0; border-top: 1px solid #f1f1f5; }

@@ -51,6 +51,14 @@ export type Report = {
   };
   layers: Layer[];
   context: { platform_recompression: Record<string, any> };
+  decay?: {
+    remaining_pct: number;
+    lost_pct: number;
+    sentence: string;
+    causes: { cause: string; weight: number; detail: string }[];
+    present: { kind: string; weight: number; detail: string }[];
+    note: string;
+  };
   limitations: string[];
   artifacts: { id: string; label: string; path: string }[];
 };

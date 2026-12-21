@@ -51,6 +51,29 @@ export default function Headline({ report }: { report: Report }) {
         no layer here can prove that.
       </p>
 
+      {report.decay && (
+        <div className={`decay ${report.decay.remaining_pct >= 75 ? "good" : report.decay.remaining_pct >= 40 ? "mid" : "bad"}`}>
+          <div className="decay-top">
+            <span className="decay-num">{report.decay.remaining_pct}%</span>
+            <span className="decay-label">of the evidence this file could carry survived</span>
+          </div>
+          <div className="decay-bar">
+            <div className="decay-fill" style={{ width: `${report.decay.remaining_pct}%` }} />
+          </div>
+          <p className="decay-sentence">{report.decay.sentence}</p>
+          {report.decay.causes.length > 0 && (
+            <ul className="decay-causes">
+              {report.decay.causes.map((cause) => (
+                <li key={cause.cause}>
+                  <strong>{cause.cause}</strong> <span className="muted">−{cause.weight}</span>
+                  <div className="muted">{cause.detail}</div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
       <div className="headline-foot">
         <span className={`conf ${verdict.confidence}`}>{verdict.confidence} confidence</span>
         <span className="muted">

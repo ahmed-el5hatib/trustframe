@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 
 from . import ENGINE_VERSION
-from . import compression, forensics, model_layer, provenance, signals, verdict
+from . import compression, decay, forensics, model_layer, provenance, signals, verdict
 from .common import open_image, r3, sha256_file
 
 MIME = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp",
@@ -129,6 +129,8 @@ def analyze_file(path, artifact_dir=None, want_artifacts=True):
         "context": {"platform_recompression": platform},
         "limitations": limitations,
     }
+
+    report["decay"] = decay.assess(report)
 
     artifacts = []
     for layer in layers:
