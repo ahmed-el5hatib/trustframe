@@ -14,6 +14,7 @@ const STATUS_LABEL: Record<string, string> = {
   inconclusive: "Nothing decisive",
   informational: "Not scored",
   unavailable: "Not available",
+  needs_reference: "Needs a reference",
 };
 
 function pct(n: number): string {

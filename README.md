@@ -63,6 +63,27 @@ smoothness and compression, not synthesis. Turning them into a generation score
 would put a confident number on the screen with nothing behind it.
 [`docs/calibration.md`](docs/calibration.md) has the numbers.
 
+### Forensic layers (v1.3)
+
+Six more layers, each reporting its own measurement and its own limits, and none
+of them allowed to declare an image generated on its own:
+
+- **CFA and demosaicing** — energy at the 2x2 checkerboard frequency, the trace a
+  camera sensor's colour filter leaves behind.
+- **JPEG ghost** — whether the file carries a second block grid, and at which
+  quality the earlier save was made.
+- **Frequency spectrum** — the radially averaged power spectrum with its slope,
+  plotted as an image in the report.
+- **ELA and noise inconsistency** — error level analysis plus a per-block noise
+  map, so localised edits are visible as an image.
+- **PRNU** — sensor-fingerprint correlation. **Needs a reference**: it says so
+  rather than inventing a number, because matching a photo to a camera needs
+  that camera's own photos.
+- **Conformal verdict** — calibrated coverage. **Needs a calibration set**, and
+  says so instead of printing a confidence level it cannot back.
+
+![Forensic layers](docs/screenshots/forensic-layers.png)
+
 ### Layer 4: learned detector
 
 Not in this build. A detector will only be added when it can be shipped inside
@@ -181,7 +202,3 @@ Those limits are printed in every report, in the app and in the PDF.
 
 MIT. The name, the icon and the code are the author's; the report format is
 plain JSON (`schema: trustframe.report/1`) and free to reuse.
-
----
-
-Release builds are produced by GitHub Actions from a tag; v1.2.0 adds the round trips and Rebuild.

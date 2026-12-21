@@ -67,6 +67,18 @@ def test_cli_json():
     assert data["count"] == 1 and data["reports"][0]["schema"] == "trustframe.report/1"
 
 
+def test_new_forensic_layers_present():
+    report = analyze_file(_plain_jpeg(), artifact_dir=TMP)
+    ids = [l["id"] for l in report["layers"]]
+    for layer_id in ("cfa", "jpeg_ghost", "spectrum", "ela_map", "prnu", "conformal"):
+        assert layer_id in ids, ids
+    by_id = {l["id"]: l for l in report["layers"]}
+    assert by_id["prnu"]["status"] == "needs_reference"
+    assert by_id["conformal"]["status"] == "needs_reference"
+    assert by_id["cfa"]["score"] is None
+    assert len(report["layers"]) == 10
+
+
 def test_signals_never_scored():
     report = analyze_file(_plain_jpeg(), artifact_dir=TMP)
     sig = [l for l in report["layers"] if l["id"] == "signals"][0]

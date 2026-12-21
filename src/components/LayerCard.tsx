@@ -7,6 +7,7 @@ const STATUS_LABEL: Record<string, string> = {
   inconclusive: "Nothing decisive",
   informational: "Not scored",
   unavailable: "Not available",
+  needs_reference: "Needs a reference",
 };
 
 function metricRows(layer: Layer): [string, string][] {

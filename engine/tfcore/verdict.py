@@ -49,7 +49,10 @@ def headline(layers, platform_recompressed):
     generated = int(round(max(0.0, min(100.0, generated))))
     authentic = 100 - generated
 
-    total_layers = len([l for l in layers if l.get("id") != "model"])
+    scoreable = [l for l in layers
+                  if l.get("status") not in ("informational", "needs_reference", "unavailable")
+                  and l.get("id") != "model"]
+    total_layers = max(1, len(scoreable))
     if basis >= total_layers and total_layers >= 3:
         strength_word = "High confidence"
     elif basis >= 2:

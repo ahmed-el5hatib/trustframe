@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 
 from . import ENGINE_VERSION
-from . import compression, model_layer, provenance, signals, verdict
+from . import compression, forensics, model_layer, provenance, signals, verdict
 from .common import open_image, r3, sha256_file
 
 MIME = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp",
@@ -91,6 +91,7 @@ def analyze_file(path, artifact_dir=None, want_artifacts=True):
         provenance.analyze(im, raw, path_info),
         compression.analyze(im, raw, path_info),
         signals.analyze(im, raw, path_info),
+    ] + [fn(im, raw, path_info) for fn in forensics.LAYERS] + [
         model_layer.analyze(im, raw, path_info),
     ]
 
