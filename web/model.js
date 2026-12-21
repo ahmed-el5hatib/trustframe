@@ -142,9 +142,7 @@ export function reportBlocks(report, opts = {}) {
       status: report.decay.partial
         ? "how much of the evidence this path can judge survived"
         : "how much of the evidence survived",
-      scoreText: report.decay.partial && report.decay.decided_points
-        ? `${report.decay.remaining_pct}% of ${report.decay.decided_points} points`
-        : `${report.decay.remaining_pct}%`,
+      scoreText: `${report.decay.remaining_pct}%`,
       summary: report.decay.sentence,
       findings: (report.decay.causes || []).map((c) => ({
         title: c.cause,

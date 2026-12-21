@@ -435,14 +435,18 @@ function decayOf(prov, comp, platform, rules) {
   undecided.push({ kind: "First-generation save", weight: w.first_generation, why: "needs the recompression curve" });
   undecided.push({ kind: "Intact pixel structure", weight: w.pixel_structure, why: "needs the signal measurements" });
 
-  const pct = decided > 0 ? Math.round((100 * remaining) / decided) : 0;
   const totalPoints = Object.values(w).reduce((a, v) => a + v, 0);
+  // Reported against the whole 100 points the engine weighs, so the number means the
+  // same thing here as on the desktop; what could not be measured is stated, not hidden.
+  const pct = totalPoints > 0 ? Math.round((100 * remaining) / totalPoints) : 0;
   const missing = undecided.reduce((a, u) => a + u.weight, 0);
+  const unmeasured = ` ${missing} of the ${totalPoints} points could not be measured here and are not counted either way.`;
   let sentence;
-  if (pct >= 75) sentence = `Most of the evidence this path can judge is still here (${pct}%).`;
-  else if (pct >= 40) sentence = `About ${pct}% of the evidence this path can judge is still here: ${causes.map((c) => c.cause.toLowerCase()).join("; ")}.`;
-  else if (pct > 0) sentence = `Only ${pct}% of the evidence this path can judge is still here: ${causes.map((c) => c.cause.toLowerCase()).join("; ")}. A confident verdict is not possible from this file.`;
-  else sentence = `None of the evidence this path can judge survived: ${causes.map((c) => c.cause.toLowerCase()).join("; ")}. Any verdict would be a guess.`;
+  if (pct >= 75) sentence = `Most of the evidence this file could carry is still here (${pct}%).`;
+  else if (pct >= 40) sentence = `About ${pct}% of the evidence is still here: ${causes.map((c) => c.cause.toLowerCase()).join("; ")}.`;
+  else if (pct > 0) sentence = `Only ${pct}% of the evidence is still here: ${causes.map((c) => c.cause.toLowerCase()).join("; ")}. A confident verdict is not possible from this file.`;
+  else sentence = `None of the evidence this file could carry survived: ${causes.map((c) => c.cause.toLowerCase()).join("; ")}. Any verdict would be a guess.`;
+  sentence += unmeasured;
 
   return {
     remaining_pct: pct,
@@ -455,7 +459,7 @@ function decayOf(prov, comp, platform, rules) {
     decided_points: decided,
     total_points: totalPoints,
     weights: w,
-    note: `The weights are the engine's own (${w.provenance}, ${w.first_generation}, ${w.original_resolution}, ${w.pixel_structure}). This score covers ${decided} of the ${decided + missing} points the desktop engine weighs; the rest need measurements this path does not run.`,
+    note: `The weights are the engine's own (${w.provenance}, ${w.first_generation}, ${w.original_resolution}, ${w.pixel_structure}). ${decided} of the ${totalPoints} points could be measured here: ${undecided.map((u) => u.kind.toLowerCase()).join(", ")} each need a measurement this path does not run.`,
   };
 }
 
