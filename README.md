@@ -1,0 +1,141 @@
+# TrustFrame
+
+A local image evidence inspector for Windows (and Linux). Drop an image or a
+folder, and TrustFrame reads what the file itself can prove about its origin:
+its provenance metadata, how it was compressed, and what its pixels measure.
+You get a PDF report you can hand to someone.
+
+Everything runs on your machine. No uploads, no account, no network calls
+during analysis.
+
+![TrustFrame analysing an image](docs/screenshots/report-view.png)
+
+## What it reports
+
+Each file gets one headline number, a three-state conclusion, and four layers
+that say what they found and why.
+
+**The headline** is `AI-generated 92% · authentic 8%` with one plain sentence
+under it saying how much evidence that rests on and what weakened it. It is a
+likelihood computed from the evidence in the file, weighted by what each layer
+could actually measure. It is not a probability that the image is authentic.
+
+**The conclusion** is always one of three:
+
+- **Strong evidence of generation**
+- **No evidence of generation found**
+- **Conflicting evidence**
+
+There is no "authentic" verdict, and no layer in this app claims to prove that
+an image is real.
+
+### Layer 1: provenance and metadata
+
+Reads C2PA / Content Credentials, EXIF, XMP and PNG text chunks, and looks for
+the generator signatures they carry: a declared `trainedAlgorithmicMedia`
+source type, a claim generator, a diffusion pipeline's parameter dump
+(`Steps:`, `Sampler:`, `Negative prompt`, ComfyUI graphs), or a named tool.
+
+This is the only layer that can be conclusive, because it is the only one
+reading a statement rather than an inference. It is also the layer that
+disappears first: most platforms strip metadata on upload.
+
+### Layer 2: compression and file forensics
+
+JPEG quantisation tables and the implied quality, chroma subsampling, the
+strength of the 8-pixel block grid, a recompression-error curve that looks for
+the dip a second JPEG save leaves, resampling periodicity, and an error level
+analysis map. It describes how the file was saved and how many times.
+
+### Layer 3: signal inspection
+
+Noise floor, correlation of noise across the three colour channels, how uniform
+the noise is across the frame, the slope of the frequency spectrum, and periodic
+peaks left by upsampling, each shown next to the range measured on unmodified
+photographs.
+
+**This layer is reported and deliberately not scored.** The reason is measured,
+not cautious: on a 40-image sample these numbers separated generated images from
+camera photographs only while the files were first-generation, and once a
+photograph was recompressed the way a messaging app recompresses it, the
+photographs scored higher than the generated images. The measurements follow
+smoothness and compression, not synthesis. Turning them into a generation score
+would put a confident number on the screen with nothing behind it.
+[`docs/calibration.md`](docs/calibration.md) has the numbers.
+
+### Layer 4: learned detector
+
+Not in this build. A detector will only be added when it can be shipped inside
+the app under a licence that allows redistribution **and** its error rate has
+been measured on images this project did not train on. Until then the layer says
+so instead of inventing a score.
+
+## Recompressed images
+
+WhatsApp, Instagram and Telegram recompress and resize every upload, which
+strips provenance and flattens the pixel-level evidence. TrustFrame detects that
+case (long edge, JPEG quality, subsampling, missing metadata) and says it in the
+sentence under the headline, and again in the report's limitations. It does not
+quietly report the same confidence it would give an untouched file.
+
+## Install
+
+Windows: download `TrustFrame-Setup-1.0.0.exe` from
+[Releases](../../releases) and run it. The build is unsigned, so SmartScreen
+warns once: **More info**, then **Run anyway**. There is also a portable exe
+that needs no installation.
+
+Linux: `.AppImage` and `.deb` are built from the same source.
+
+## Using it
+
+- Drag an image or a folder onto the window, or use **Add images** / **Add folder**.
+- Pick a file on the left to see its report.
+- **Export PDF report** writes the report for that file, with the image, the
+  error level analysis map, every finding and the file's SHA-256.
+
+![Empty state](docs/screenshots/empty-state.png)
+
+## How it is built
+
+- Electron + React + TypeScript for the app (the same stack as Nazzel).
+- The analysis engine is Python (numpy + Pillow), packaged with PyInstaller into
+  a single `tf-core` binary that ships inside the installer. Nothing else needs
+  installing, and the engine can be run on its own:
+  `tf-core --analyze photo.jpg`.
+- The PDF is rendered from the same data by the app's own print pipeline.
+
+```
+npm install
+npm run build          # renderer + electron main
+npm start              # run it
+python3 engine/tests/test_engine.py   # engine tests
+```
+
+Engine only:
+
+```
+pip install -r engine/requirements.txt
+python3 engine/tf_core.py --analyze photo.jpg
+```
+
+Release builds run in GitHub Actions: PyInstaller builds the engine on a Windows
+runner, electron-builder packages the installer, and the workflow attaches the
+installer to the release. See `.github/workflows/build.yml`.
+
+## What this tool cannot tell you
+
+- No layer can prove an image is authentic. A clean report means no evidence was
+  found, not that none exists.
+- Metadata can be edited or stripped by anyone, and a C2PA manifest disappears
+  when a file is re-saved.
+- Social platforms destroy most pixel-level evidence before you ever see the file.
+- The signal measurements are descriptive, not a classifier.
+- No learned model is bundled in this build.
+
+Those limits are printed in every report, in the app and in the PDF.
+
+## Licence
+
+MIT. The name, the icon and the code are the author's; the report format is
+plain JSON (`schema: trustframe.report/1`) and free to reuse.

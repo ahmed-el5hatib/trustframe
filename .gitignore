@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-electron/
+release/
+engine-dist/
+build/pyinstaller/
+build/icons/*.png.tmp
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+artifacts/
+sample.jpg
+report.json

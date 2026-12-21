@@ -1,0 +1,86 @@
+"""Engine smoke tests. Run: python3 -m tests.test_engine  (no pytest needed)."""
+import json
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+
+from PIL import Image, PngImagePlugin  # noqa: E402
+
+from tfcore.analyze import analyze_file  # noqa: E402
+from tfcore.provenance import _c2pa_scan  # noqa: E402
+
+TMP = "/tmp/trustframe-tests"
+os.makedirs(TMP, exist_ok=True)
+
+
+def _png_with_parameters():
+    path = os.path.join(TMP, "pipeline.png")
+    im = Image.new("RGB", (512, 512), (120, 130, 140))
+    info = PngImagePlugin.PngInfo()
+    info.add_text("parameters",
+                  "a photo of a cat\nNegative prompt: blur\nSteps: 25, Sampler: Euler a, "
+                  "CFG scale: 7, Seed: 999, Size: 512x512")
+    im.save(path, pnginfo=info)
+    return path
+
+
+def _plain_jpeg():
+    path = os.path.join(TMP, "plain.jpg")
+    Image.new("RGB", (640, 480), (200, 180, 160)).save(path, quality=90)
+    return path
+
+
+def test_c2pa_strings():
+    raw = (b"....jumf c2pa claim_generator Adobe Firefly "
+           b"digitalSourceType trainedAlgorithmicMedia ....")
+    out = _c2pa_scan(raw)
+    assert out["manifest_present"], out
+    labels = [s["label"] for s in out["source_types"]]
+    assert any("trained algorithmic" in l for l in labels), labels
+    assert out["claim_generator"], out
+
+
+def test_pipeline_metadata_is_strong():
+    report = analyze_file(_png_with_parameters(), artifact_dir=TMP)
+    prov = [l for l in report["layers"] if l["id"] == "provenance"][0]
+    assert prov["score"] is not None and prov["score"] >= 90, prov["score"]
+    assert report["verdict"]["code"] == "strong_generation_evidence", report["verdict"]
+    assert report["headline"]["generated_pct"] >= 70, report["headline"]
+
+
+def test_clean_file_is_not_a_verdict():
+    report = analyze_file(_plain_jpeg(), artifact_dir=TMP)
+    assert report["verdict"]["code"] != "strong_generation_evidence", report["verdict"]
+    assert report["verdict"]["label"] != "Authentic"
+    assert report["headline"]["generated_pct"] + report["headline"]["authentic_pct"] == 100
+
+
+def test_cli_json():
+    out = subprocess.run([sys.executable, os.path.join(ROOT, "tf_core.py"),
+                          "--analyze", _plain_jpeg(), "--out-dir", TMP],
+                         capture_output=True, text=True, check=True)
+    data = json.loads(out.stdout)
+    assert data["count"] == 1 and data["reports"][0]["schema"] == "trustframe.report/1"
+
+
+def test_signals_never_scored():
+    report = analyze_file(_plain_jpeg(), artifact_dir=TMP)
+    sig = [l for l in report["layers"] if l["id"] == "signals"][0]
+    assert sig["score"] is None and sig["status"] == "informational"
+
+
+if __name__ == "__main__":
+    failures = 0
+    for name, fn in sorted(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            try:
+                fn()
+                print("ok   %s" % name)
+            except AssertionError as exc:
+                failures += 1
+                print("FAIL %s: %s" % (name, exc))
+    sys.exit(1 if failures else 0)

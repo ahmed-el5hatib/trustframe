@@ -1,0 +1,36 @@
+appId: com.ahmedelkhatib.trustframe
+productName: TrustFrame
+copyright: Copyright (c) 2026 Ahmed Elkhatib
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+extraResources:
+  - from: engine-dist
+    to: engine
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  icon: build/icon.ico
+  artifactName: ${productName}-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: TrustFrame
+  artifactName: ${productName}-Setup-${version}.${ext}
+portable:
+  artifactName: ${productName}-Portable-${version}.${ext}
+linux:
+  target: [AppImage, deb]
+  category: Graphics
+  icon: build/icons
+  artifactName: ${productName}-${version}-${arch}.${ext}
