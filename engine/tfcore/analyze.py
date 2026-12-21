@@ -73,7 +73,16 @@ def _layer_summary(layer):
     return top["title"] + "."
 
 
-def analyze_file(path, artifact_dir=None, want_artifacts=True):
+STEP_LABELS = ["provenance", "compression", "signals", "cfa", "jpeg_ghost",
+               "spectrum", "ela_map", "prnu", "conformal", "model"]
+
+
+def analyze_file(path, artifact_dir=None, want_artifacts=True, progress=None):
+    """Analyse one file.
+
+    `progress(i, total, label)` is called before each layer runs. The desktop app
+    leaves it out; the browser edition uses it to show which layer is running.
+    """
     im = open_image(path)
     with open(path, "rb") as fh:
         raw = fh.read()
@@ -87,13 +96,20 @@ def analyze_file(path, artifact_dir=None, want_artifacts=True):
         "want_artifacts": want_artifacts,
     }
 
-    layers = [
-        provenance.analyze(im, raw, path_info),
-        compression.analyze(im, raw, path_info),
-        signals.analyze(im, raw, path_info),
-    ] + [fn(im, raw, path_info) for fn in forensics.LAYERS] + [
-        model_layer.analyze(im, raw, path_info),
+    runners = [
+        lambda: provenance.analyze(im, raw, path_info),
+        lambda: compression.analyze(im, raw, path_info),
+        lambda: signals.analyze(im, raw, path_info),
     ]
+    runners += [(lambda fn=fn: fn(im, raw, path_info)) for fn in forensics.LAYERS]
+    runners.append(lambda: model_layer.analyze(im, raw, path_info))
+
+    layers = []
+    for i, run in enumerate(runners):
+        if progress:
+            progress(i, len(runners),
+                     STEP_LABELS[i] if i < len(STEP_LABELS) else "layer")
+        layers.append(run())
 
     for layer in layers:
         layer["status"] = _layer_status(layer)

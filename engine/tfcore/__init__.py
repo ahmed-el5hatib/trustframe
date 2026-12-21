@@ -1,2 +1,2 @@
 """TrustFrame analysis engine."""
-ENGINE_VERSION = "1.4.0"
+ENGINE_VERSION = "1.4.1"
