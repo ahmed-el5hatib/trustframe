@@ -76,6 +76,11 @@ def _layer_summary(layer):
 STEP_LABELS = ["provenance", "compression", "signals", "cfa", "jpeg_ghost",
                "spectrum", "ela_map", "prnu", "conformal", "model"]
 
+STEP_TITLES = ["Provenance and metadata", "Compression and file forensics",
+               "Signal inspection", "CFA and demosaicing", "JPEG ghost (double compression)",
+               "Frequency spectrum (FFT)", "ELA and noise inconsistency",
+               "PRNU (sensor fingerprint)", "Conformal verdict", "Learned detector"]
+
 
 def analyze_file(path, artifact_dir=None, want_artifacts=True, progress=None):
     """Analyse one file.
@@ -106,10 +111,31 @@ def analyze_file(path, artifact_dir=None, want_artifacts=True, progress=None):
 
     layers = []
     for i, run in enumerate(runners):
+        label = STEP_LABELS[i] if i < len(STEP_LABELS) else "layer"
         if progress:
-            progress(i, len(runners),
-                     STEP_LABELS[i] if i < len(STEP_LABELS) else "layer")
-        layers.append(run())
+            progress(i, len(runners), label)
+        try:
+            layers.append(run())
+        except Exception as exc:
+            # One layer that cannot read this file must not take the report down with it.
+            # The layer says what happened and is left unscored.
+            title = STEP_TITLES[i] if i < len(STEP_TITLES) else label
+            layers.append({
+                "id": label,
+                "name": title,
+                "score": None,
+                "status": "failed",
+                "summary": "This layer could not run on this file: %s" % (str(exc)[:220],),
+                "findings": [{
+                    "title": "Layer failed",
+                    "detail": "The measurement raised %s. The rest of the report is unaffected; "
+                              "this layer is left unscored rather than guessed."
+                              % type(exc).__name__,
+                    "strength": "info", "direction": "neutral", "points": 0,
+                    "evidence": {"error": "%s: %s" % (type(exc).__name__, str(exc)[:300])},
+                }],
+                "metrics": {"error": "%s: %s" % (type(exc).__name__, str(exc)[:300])},
+            })
 
     for layer in layers:
         layer["status"] = _layer_status(layer)

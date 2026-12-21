@@ -50,7 +50,7 @@ def headline(layers, platform_recompressed):
     authentic = 100 - generated
 
     scoreable = [l for l in layers
-                  if l.get("status") not in ("informational", "needs_reference", "unavailable")
+                  if l.get("status") not in ("informational", "needs_reference", "unavailable", "failed")
                   and l.get("id") != "model"]
     total_layers = max(1, len(scoreable))
     if basis >= total_layers and total_layers >= 3:
