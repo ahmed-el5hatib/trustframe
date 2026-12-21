@@ -79,6 +79,46 @@ def test_new_forensic_layers_present():
     assert len(report["layers"]) == 10
 
 
+
+def _jpeg_with_xmp(xmp, software=None):
+    path = os.path.join(TMP, "xmp-%d.jpg" % (len(xmp) + (len(software or ""))))
+    im = Image.new("RGB", (320, 240), (110, 120, 130))
+    exif = Image.Exif()
+    if software:
+        exif[0x0131] = software
+    im.save(path, quality=90, xmp=xmp, exif=exif)
+    return path
+
+
+def _provenance(report):
+    return next(l for l in report["layers"] if l["id"] == "provenance")
+
+
+def test_generator_names_need_context():
+    # Adobe's XMP aux:ImageNumber contains the letters "imagen". It is not a generator,
+    # and calling a photograph generated on that match is the worst error this tool can
+    # make. Same for "Gemini", which is also the name of a NASA programme.
+    xmp = (b'<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF '
+           b'xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+           b'<rdf:Description xmlns:aux="http://ns.adobe.com/exif/1.0/aux/">'
+           b'<aux:ImageNumber>4734</aux:ImageNumber>'
+           b'<aux:Lens>14.0-24.0 mm f/2.8</aux:Lens>'
+           b'</rdf:Description></rdf:RDF></x:xmpmeta>')
+    report = analyze_file(_jpeg_with_xmp(xmp, software="GIMP 2.6.11"))
+    assert not _provenance(report)["metrics"].get("generator_hits"), \
+        _provenance(report)["metrics"].get("generator_hits")
+
+
+def test_generator_signature_still_fires():
+    report = analyze_file(_jpeg_with_xmp(b"", software="Midjourney v6"))
+    hits = _provenance(report)["metrics"].get("generator_hits") or []
+    assert "Midjourney" in hits, hits
+    report = analyze_file(_jpeg_with_xmp(
+        b'<x:xmpmeta><rdf:Description><photoshop:CreatorTool>Adobe Firefly</photoshop:CreatorTool>'
+        b'</rdf:Description></x:xmpmeta>'))
+    hits = _provenance(report)["metrics"].get("generator_hits") or []
+    assert "Adobe Firefly" in hits, hits
+
 def test_signals_never_scored():
     report = analyze_file(_plain_jpeg(), artifact_dir=TMP)
     sig = [l for l in report["layers"] if l["id"] == "signals"][0]
