@@ -1,7 +1,7 @@
 {
   "name": "trustframe",
   "productName": "TrustFrame",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Local AI-image evidence reports: provenance, compression forensics and signal inspection, on your own machine.",
   "author": {
     "name": "Ahmed Elkhatib",

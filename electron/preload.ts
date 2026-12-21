@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld("trustframe", {
   analyze: (paths: string[]) => ipcRenderer.invoke("analyze", paths),
   imageDataUrl: (filePath: string, maxSize?: number) =>
     ipcRenderer.invoke("image:data-url", filePath, maxSize),
+  runLab: (imagePath: string) => ipcRenderer.invoke("lab:run", imagePath),
+  sanitize: (imagePath: string) => ipcRenderer.invoke("lab:sanitize", imagePath),
   savePdf: (report: any, images: any) => ipcRenderer.invoke("report:save-pdf", report, images),
   showItem: (filePath: string) => ipcRenderer.invoke("shell:show-item", filePath),
   artifactsDir: () => ipcRenderer.invoke("artifacts:dir"),
@@ -15,6 +17,9 @@ contextBridge.exposeInMainWorld("trustframe", {
     const handler = (_event: unknown, payload: { done: number; total: number; file: string }) => cb(payload);
     ipcRenderer.on("analyze:progress", handler);
     return () => ipcRenderer.removeListener("analyze:progress", handler);
+  },
+  onDemoLab: (cb: () => void) => {
+    ipcRenderer.on("demo:lab", () => cb());
   },
   onDemoPaths: (cb: (paths: string[]) => void) => {
     ipcRenderer.on("demo:paths", (_event, paths: string[]) => cb(paths));

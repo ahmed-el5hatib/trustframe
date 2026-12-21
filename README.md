@@ -70,6 +70,27 @@ the app under a licence that allows redistribution **and** its error rate has
 been measured on images this project did not train on. Until then the layer says
 so instead of inventing a score.
 
+## Detector Lab (v1.1)
+
+A second tab. It takes the image you analysed and runs it through a fixed set of
+transforms — JPEG re-encode at 90, 75 and 50, resize to 50%, light blur, centre
+crop, a brightness and saturation shift, and a full re-encode — and reports the
+score before and after each one, with the evidence that was lost.
+
+It is a measurement tool, not a laundering button:
+
+- It never searches for the transform that best evades detection. There is no
+  auto-mode and no preset hunting.
+- Every row says what the transform did to the score **and** that a lower score
+  means the evidence was destroyed, not that the image is original.
+- When a file carried no scored evidence, the row says there was nothing
+  measurable to change instead of showing a fabricated delta.
+
+**Sanitize** sits next to it: one action that strips EXIF, GPS, C2PA and XMP,
+re-encodes the image losslessly, and records in the report what was removed. It
+changes what the file declares about itself. It does not remove a watermark
+embedded in the pixels, and it does not make the image authentic.
+
 ## Recompressed images
 
 WhatsApp, Instagram and Telegram recompress and resize every upload, which
@@ -91,8 +112,11 @@ Linux: `.AppImage` and `.deb` are built from the same source.
 
 - Drag an image or a folder onto the window, or use **Add images** / **Add folder**.
 - Pick a file on the left to see its report.
+- **Detector Lab** measures what a transform does to the evidence (see above).
 - **Export PDF report** writes the report for that file, with the image, the
   error level analysis map, every finding and the file's SHA-256.
+
+![Detector Lab with a real before/after pair](docs/screenshots/detector-lab.png)
 
 ![Empty state](docs/screenshots/empty-state.png)
 

@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, nativeImage, shell } from "electron";
 import path from "node:path";
 import fs from "node:fs";
-import { analyze, artifactDir, engineVersion } from "./engine";
+import { analyze, artifactDir, engineVersion, runLab, sanitizeImage } from "./engine";
 import { buildReportHtml } from "./report";
 
 let mainWindow: BrowserWindow | null = null;
@@ -28,6 +28,9 @@ function createWindow() {
     const demo = process.env.TRUSTFRAME_DEMO_PATHS;
     if (demo) {
       setTimeout(() => mainWindow?.webContents.send("demo:paths", demo.split(";").filter(Boolean)), 600);
+      if (process.env.TRUSTFRAME_DEMO_LAB) {
+        setTimeout(() => mainWindow?.webContents.send("demo:lab"), 700);
+      }
     }
   });
 
@@ -81,6 +84,15 @@ ipcMain.handle("analyze", async (event, paths: string[]) => {
     sender.send("analyze:progress", { done, total, file });
   });
 });
+
+ipcMain.handle("lab:run", async (event, imagePath: string) => {
+  const sender = event.sender;
+  return runLab(imagePath, (done, total, label) => {
+    sender.send("analyze:progress", { done, total, file: label });
+  });
+});
+
+ipcMain.handle("lab:sanitize", async (_event, imagePath: string) => sanitizeImage(imagePath));
 
 ipcMain.handle("image:data-url", async (_event, filePath: string, maxSize?: number) => {
   try {

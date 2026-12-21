@@ -189,6 +189,20 @@ ${images.original || images.ela ? `<div class="images">
   ${images.ela ? `<figure><img src="${images.ela}" alt="error level analysis"><figcaption>Error level analysis, amplified</figcaption></figure>` : ""}
 </div>` : ""}
 
+${report.sanitize ? `<section class="layer">
+  <div class="layer-head">
+    <div>
+      <h3>Sanitize applied</h3>
+      <div class="layer-status">recorded by the Detector Lab</div>
+    </div>
+    <div class="score">${pct(report.sanitize.before?.generated_pct ?? 50)} → ${pct(report.sanitize.after?.generated_pct ?? 50)}</div>
+  </div>
+  <p class="layer-summary">Metadata was stripped and the image re-encoded before this report was made.</p>
+  <ul class="findings"><li class="finding info"><div class="finding-title">Removed</div>
+  <div class="finding-detail">${(report.sanitize.removed || []).map(esc).join("; ")}</div></li></ul>
+  <p class="layer-summary">${esc(report.sanitize.note)}</p>
+</section>` : ""}
+
 ${layers.join("")}
 
 <section class="limits">

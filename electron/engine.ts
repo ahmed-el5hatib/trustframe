@@ -84,3 +84,42 @@ export function engineVersion(): Promise<string> {
     child.on("error", () => resolve("unavailable"));
   });
 }
+
+function runJson(extraArgs: string[], onProgress?: (done: number, total: number, label: string) => void): Promise<any> {
+  const { cmd, args, cwd } = engineCommand();
+  const out = artifactDir();
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, [...args, ...extraArgs, "--out-dir", out, "--progress"], { cwd, windowsHide: true });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (d) => (stdout += d.toString()));
+    child.stderr.on("data", (d) => {
+      const text = d.toString();
+      stderr += text;
+      for (const line of text.split(/\r?\n/)) {
+        const m = line.match(/^PROGRESS (\d+) (\d+) (.*)$/);
+        if (m && onProgress) onProgress(Number(m[1]), Number(m[2]), m[3]);
+      }
+    });
+    child.on("error", (err) => reject(new Error(`Engine failed to start: ${err.message}`)));
+    child.on("close", (code) => {
+      if (code !== 0) {
+        reject(new Error(`Engine exited with code ${code}. ${stderr.slice(0, 400)}`));
+        return;
+      }
+      try {
+        resolve(JSON.parse(stdout));
+      } catch (err) {
+        reject(new Error(`Engine returned unreadable output. ${String(err)}`));
+      }
+    });
+  });
+}
+
+export function runLab(imagePath: string, onProgress?: (done: number, total: number, label: string) => void) {
+  return runJson(["--lab", imagePath], onProgress);
+}
+
+export function sanitizeImage(imagePath: string) {
+  return runJson(["--sanitize", imagePath]);
+}

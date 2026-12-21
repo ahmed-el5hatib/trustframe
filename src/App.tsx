@@ -3,6 +3,7 @@ import type { AnalysisItem, Report } from "./types";
 import Headline from "./components/Headline";
 import LayerCard from "./components/LayerCard";
 import FileList from "./components/FileList";
+import Lab from "./components/Lab";
 
 type Api = {
   info: () => Promise<{ version: string; engine: string; platform: string }>;
@@ -11,10 +12,13 @@ type Api = {
   analyze: (paths: string[]) => Promise<{ reports: Report[]; engine_version: string }>;
   imageDataUrl: (path: string, max?: number) => Promise<string | null>;
   savePdf: (report: Report, images: { original?: string; ela?: string }) => Promise<string | null>;
+  runLab: (path: string) => Promise<any>;
+  sanitize: (path: string) => Promise<any>;
   showItem: (path: string) => Promise<void>;
   pathForFile: (file: File) => string;
   onProgress: (cb: (p: { done: number; total: number; file: string }) => void) => () => void;
   onDemoPaths: (cb: (paths: string[]) => void) => void;
+  onDemoLab: (cb: () => void) => void;
 };
 
 declare global {
@@ -40,6 +44,8 @@ export default function App() {
   const [saved, setSaved] = useState<string | null>(null);
   const [info, setInfo] = useState<{ version: string; engine: string } | null>(null);
   const [detail, setDetail] = useState<{ original?: string; ela?: string }>({});
+  const [tab, setTab] = useState<"inspect" | "lab">("inspect");
+  const [demoLab, setDemoLab] = useState(false);
 
   const current = items[selected]?.report;
 
@@ -47,6 +53,7 @@ export default function App() {
     api?.info().then((i) => setInfo({ version: i.version, engine: i.engine }));
     const off = api?.onProgress((p) => setBusy(p));
     api?.onDemoPaths((paths) => void run(paths));
+    api?.onDemoLab(() => { setDemoLab(true); setTab("lab"); });
     return () => off?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -135,6 +142,14 @@ export default function App() {
           TrustFrame
         </div>
         <div className="tagline">Local image evidence reports</div>
+        <nav className="tabs">
+          <button className={tab === "inspect" ? "tab active" : "tab"} onClick={() => setTab("inspect")}>
+            Inspector
+          </button>
+          <button className={tab === "lab" ? "tab active" : "tab"} onClick={() => setTab("lab")}>
+            Detector Lab
+          </button>
+        </nav>
         <div className="spacer" />
         <button className="ghost" onClick={async () => void run(await api!.openImages())}>
           Add images
@@ -171,7 +186,18 @@ export default function App() {
           </div>
         </aside>
 
-        <main className="detail">
+        {tab === "lab" && (
+          <main className="detail">
+            <Lab
+              api={api as any}
+              imagePath={current?.file.path}
+              imageName={current?.file.name}
+              currentPct={current?.headline.generated_pct}
+              autoRun={demoLab}
+            />
+          </main>
+        )}
+        <main className={`detail ${tab === "lab" ? "hidden" : ""}`}>
           {error && <div className="banner error">{error}</div>}
           {saved && (
             <div className="banner ok">

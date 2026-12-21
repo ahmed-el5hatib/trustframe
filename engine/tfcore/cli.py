@@ -14,6 +14,7 @@ import sys
 
 from . import ENGINE_VERSION
 from .analyze import analyze_paths
+from .lab import run_lab, sanitize
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff",
              ".avif", ".heic", ".heif", ".mpo"}
@@ -36,6 +37,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="tf-core", description="TrustFrame analysis engine")
     parser.add_argument("--analyze", nargs="+", help="image file or folder to analyse")
     parser.add_argument("--out-dir", help="where to write artifact images (default: temp)")
+    parser.add_argument("--lab", help="run the transform set against one image")
+    parser.add_argument("--sanitize", help="strip metadata and re-encode one image")
     parser.add_argument("--version", action="store_true")
     parser.add_argument("--json", action="store_true", help="JSON output (default)")
     parser.add_argument("--progress", action="store_true",
@@ -47,6 +50,21 @@ def main(argv=None):
                           "python": sys.version.split()[0]}))
         return 0
 
+    out_dir = args.out_dir or os.path.join(
+        os.path.expanduser("~"), ".trustframe", "artifacts")
+
+    if args.lab:
+        def lab_progress(i, total, label):
+            if args.progress:
+                sys.stderr.write("PROGRESS %d %d %s\n" % (i + 1, total, label))
+                sys.stderr.flush()
+        print(json.dumps(run_lab(args.lab, out_dir, progress=lab_progress)))
+        return 0
+
+    if args.sanitize:
+        print(json.dumps(sanitize(args.sanitize, out_dir)))
+        return 0
+
     if not args.analyze:
         parser.print_help()
         return 2
@@ -55,9 +73,6 @@ def main(argv=None):
     if not files:
         print(json.dumps({"error": "no image files found", "reports": []}))
         return 1
-
-    out_dir = args.out_dir or os.path.join(
-        os.path.expanduser("~"), ".trustframe", "artifacts")
 
     def progress(i, total, path):
         if args.progress:
