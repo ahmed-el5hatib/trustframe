@@ -4,7 +4,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  actions: write
 jobs:
   unpack:
     runs-on: ubuntu-latest
@@ -14,6 +13,7 @@ jobs:
         run: |
           unzip -o trustframe-source.zip -d .
           rm -f trustframe-source.zip
+          rm -f .github/workflows/build.yml
           git config user.name "Ahmed Elkhatib"
           git config user.email "a.mahmoud@fci.luxor.edu.eg"
           git add -A
