@@ -1,4 +1,5 @@
 import { reportBlocks, STATUS_LABEL } from "./model.js";
+import { analyzeLight } from "./light.js";
 import { blocksToPdf } from "./pdf.js";
 
 const LAYER_NAMES = {
@@ -23,6 +24,9 @@ const state = {
   artifacts: [],
   rebuild: null,
   nextId: 1,
+  mode: "engine",
+  rules: null,
+  pendingFile: null,
 };
 
 const el = (id) => document.getElementById(id);
@@ -93,7 +97,9 @@ function onWorkerMessage(event) {
       break;
     }
     case "fatal":
-      showFatal(message.reason, message.detail);
+      enableLightPath(message.reason).then((handled) => {
+        if (!handled) showFatal(message.reason, message.detail);
+      });
       break;
     case "ready":
       state.ready = true;
@@ -224,8 +230,14 @@ async function handleFile(file) {
   }
   if (state.busy) return;
 
+  if (state.mode === "light") {
+    await analyzeWithLight(file);
+    return;
+  }
+
   state.busy = true;
   state.file = file;
+  state.pendingFile = file;
   state.report = null;
   state.rebuild = null;
   ui.cardWrap.hidden = true;
@@ -309,6 +321,61 @@ function wireInputs() {
     const items = event.clipboardData && event.clipboardData.files;
     if (items && items.length) handleFile(items[0]);
   });
+}
+
+/* -------------------------------------------------------------- light path */
+
+async function loadRules() {
+  if (state.rules) return state.rules;
+  const response = await fetch("light-rules.json");
+  if (!response.ok) throw new Error(`light-rules.json: HTTP ${response.status}`);
+  state.rules = await response.json();
+  return state.rules;
+}
+
+async function enableLightPath(reason) {
+  try {
+    await loadRules();
+  } catch (error) {
+    return false;
+  }
+  state.mode = "light";
+  ui.boot.hidden = true;
+  ui.status.hidden = true;
+  const panel = el("fatal");
+  if (panel) panel.hidden = true;
+  const banner = el("light-banner");
+  if (banner) {
+    banner.hidden = false;
+    el("light-reason").textContent = reason === "memory"
+      ? "The full engine ran out of memory starting in this browser."
+      : "The full engine could not start in this browser.";
+  }
+  const pending = state.pendingFile;
+  state.pendingFile = null;
+  if (pending) await analyzeWithLight(pending);
+  else setStatus("Light path ready: drop an image, or try a sample.");
+  return true;
+}
+
+async function analyzeWithLight(file) {
+  clearError();
+  state.busy = true;
+  setStatus(`Reading ${file.name} with the light path\u2026`);
+  try {
+    const rules = await loadRules();
+    const bytes = await file.arrayBuffer();
+    state.file = file;
+    state.report = await analyzeLight(bytes, file.name, rules);
+    state.artifacts = [];
+    state.rebuild = null;
+    renderReport();
+    setStatus(`Report ready for ${file.name}, from the light path.`);
+  } catch (error) {
+    showError(`The light path could not read this file: ${error.message}`);
+  } finally {
+    state.busy = false;
+  }
 }
 
 /* --------------------------------------------------------------- reporting */
@@ -410,7 +477,9 @@ function updateActionButtons() {
   const pdf = el("download-pdf");
   if (pdf) pdf.disabled = !state.report;
   const rebuild = el("run-rebuild");
-  if (rebuild) rebuild.disabled = !state.report || state.busy;
+  if (rebuild) rebuild.disabled = !state.report || state.busy || state.mode === "light";
+  const rebuildRow = document.querySelector(".action-row.rebuild");
+  if (rebuildRow) rebuildRow.hidden = state.mode === "light";
 }
 
 /* -------------------------------------------------------------------- PDF */
@@ -675,4 +744,8 @@ function wireActions() {
 wireInputs();
 wireActions();
 registerServiceWorker();
-startWorker();
+if (new URLSearchParams(location.search).get("light") === "1") {
+  enableLightPath("forced");
+} else {
+  startWorker();
+}

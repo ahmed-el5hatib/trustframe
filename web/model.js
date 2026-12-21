@@ -139,8 +139,12 @@ export function reportBlocks(report, opts = {}) {
     blocks.push({
       kind: "section",
       title: "Evidence decay",
-      status: "how much of the evidence survived",
-      scoreText: `${report.decay.remaining_pct}%`,
+      status: report.decay.partial
+        ? "how much of the evidence this path can judge survived"
+        : "how much of the evidence survived",
+      scoreText: report.decay.partial && report.decay.decided_points
+        ? `${report.decay.remaining_pct}% of ${report.decay.decided_points} points`
+        : `${report.decay.remaining_pct}%`,
       summary: report.decay.sentence,
       findings: (report.decay.causes || []).map((c) => ({
         title: c.cause,
@@ -185,6 +189,27 @@ export function reportBlocks(report, opts = {}) {
       summary: layer.summary || "",
       findings: layer.findings || [],
       metrics: metricsRows(layer),
+      note: "",
+    });
+  }
+
+  if (report.light) {
+    blocks.push({
+      kind: "section",
+      title: "What this path did not run",
+      status: "the full engine does more",
+      scoreText: "not run here",
+      summary:
+        "This report came from the light path, which reads metadata, file structure and " +
+        "compression in the page. The pixel layers below need the full engine, in the " +
+        "desktop app or in this page's full mode. Nothing here guesses their results.",
+      findings: (report.light.skipped || []).map((layer) => ({
+        title: layer.name,
+        detail: `Not run: ${layer.why}.`,
+        points: 0,
+        strength: "info",
+      })),
+      metrics: [],
       note: "",
     });
   }

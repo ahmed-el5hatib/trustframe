@@ -310,3 +310,15 @@ footer div + div { margin-top: 4px; }
   word-break: break-word;
   color: var(--ink-2);
 }
+
+/* light path banner */
+.light-banner {
+  margin: 26px 0 0;
+  padding: 14px 16px;
+  background: #fff8e6;
+  border-left: 3px solid var(--amber);
+  border-radius: 6px;
+  font-size: 14px;
+  color: #3a2f10;
+}
+.light-banner strong { display: block; margin-bottom: 4px; }
