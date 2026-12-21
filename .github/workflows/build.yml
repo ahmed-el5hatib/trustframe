@@ -36,7 +36,7 @@ jobs:
           ./engine-dist/tf-core.exe --version
           python -c "from PIL import Image; Image.new('RGB',(640,480),(180,170,160)).save('sample.jpg',quality=90)"
           ./engine-dist/tf-core.exe --analyze sample.jpg --out-dir artifacts > report.json
-          python -c "import json; d=json.load(open('report.json')); r=d['reports'][0]; assert r['schema']=='trustframe.report/1'; assert r['headline']['generated_pct']+r['headline']['authentic_pct']==100; assert len(r['layers'])==4; print('engine ok:', r['verdict']['label'])"
+          python -c "import json; d=json.load(open('report.json')); r=d['reports'][0]; assert r['schema']=='trustframe.report/1'; assert r['headline']['generated_pct']+r['headline']['authentic_pct']==100; assert len(r['layers'])==10; print('engine ok:', r['verdict']['label'])"
 
       - uses: actions/setup-node@v4
         with:
