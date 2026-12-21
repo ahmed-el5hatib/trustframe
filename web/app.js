@@ -214,8 +214,18 @@ function wireInputs() {
     const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
     if (file) handleFile(file);
   });
+  // The "choose a file" button lives inside the zone, so it needs its own handler:
+  // the zone's handler skips buttons to keep the sample links from opening the picker.
+  const browse = el("browse");
+  if (browse) {
+    browse.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      ui.fileInput.click();
+    });
+  }
   zone.addEventListener("click", (event) => {
-    if (event.target.closest("button")) return;
+    if (event.target.closest("[data-sample]")) return;
     ui.fileInput.click();
   });
   zone.addEventListener("keydown", (event) => {
