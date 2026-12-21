@@ -220,6 +220,10 @@ function showFatal(reason, detail) {
 async function handleFile(file) {
   if (!file) return;
   clearError();
+  if (state.mode === "light") {
+    await analyzeWithLight(file);
+    return;
+  }
   if (!state.ready) {
     showError("The engine is still starting. Try again in a moment.");
     return;
@@ -229,11 +233,6 @@ async function handleFile(file) {
     return;
   }
   if (state.busy) return;
-
-  if (state.mode === "light") {
-    await analyzeWithLight(file);
-    return;
-  }
 
   state.busy = true;
   state.file = file;
@@ -340,6 +339,7 @@ async function enableLightPath(reason) {
     return false;
   }
   state.mode = "light";
+  ui.engine.textContent = "light path";
   ui.boot.hidden = true;
   ui.status.hidden = true;
   const panel = el("fatal");
