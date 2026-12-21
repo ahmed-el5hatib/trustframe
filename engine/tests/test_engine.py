@@ -119,6 +119,32 @@ def test_generator_signature_still_fires():
     hits = _provenance(report)["metrics"].get("generator_hits") or []
     assert "Adobe Firefly" in hits, hits
 
+
+def test_one_bad_layer_does_not_kill_the_report():
+    """A layer that raises on an unusual file must not take the whole report down."""
+    import tfcore.analyze as az
+    from tfcore import forensics
+
+    original = forensics.LAYERS
+
+    def boom(im, raw, path_info):
+        raise RuntimeError("synthetic failure")
+
+    forensics.LAYERS = (boom,) + tuple(original[1:])
+    try:
+        report = az.analyze_file(_plain_jpeg())
+    finally:
+        forensics.LAYERS = original
+
+    assert report["schema"] == "trustframe.report/1"
+    assert len(report["layers"]) == 10, len(report["layers"])
+    failed = [l for l in report["layers"] if l["status"] == "failed"]
+    assert failed, [l["status"] for l in report["layers"]]
+    assert "synthetic failure" in failed[0]["summary"]
+    assert failed[0]["score"] is None
+    assert report["verdict"]["code"] in (
+        "no_evidence_found", "conflicting_evidence", "strong_generation_evidence")
+
 def test_signals_never_scored():
     report = analyze_file(_plain_jpeg(), artifact_dir=TMP)
     sig = [l for l in report["layers"] if l["id"] == "signals"][0]
