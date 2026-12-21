@@ -1,0 +1,53 @@
+name: pages
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "web/**"
+      - "engine/tfcore/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assemble the site
+        run: |
+          set -euo pipefail
+          mkdir -p _site/engine/tfcore
+          cp -r web/. _site/
+          cp engine/tfcore/*.py _site/engine/tfcore/
+          # the page loads the engine from these files, so fail loudly if one is missing
+          for f in analyze provenance compression signals forensics model_layer verdict decay rebuild lab common __init__; do
+            test -s "_site/engine/tfcore/$f.py" || { echo "missing $f.py"; exit 1; }
+          done
+          du -sh _site
+          find _site -maxdepth 2 -type f | sort
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

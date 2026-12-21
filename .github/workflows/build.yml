@@ -106,8 +106,8 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: dist-artifacts/**
-          tag_name: v1.4.0
-          name: TrustFrame 1.4.0
+          tag_name: v1.4.1
+          name: TrustFrame 1.4.1
           generate_release_notes: true
           body: |
             TrustFrame reads what an image file can prove about its own origin:
